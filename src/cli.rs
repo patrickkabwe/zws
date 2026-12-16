@@ -16,15 +16,21 @@ pub(crate) enum Cli {
         #[arg(required = true)]
         folders: Vec<PathBuf>,
     },
-    /// Open a workspace in Zed by default, or start a terminal session
+    /// Open a workspace in Zed (default), a terminal, or a desktop app
     Open {
         name: String,
-        /// Start Claude Code in the first saved folder
-        #[arg(long, conflicts_with = "codex")]
+        /// Start Claude Code in the terminal with all saved folders
+        #[arg(long, group = "launcher")]
         claude: bool,
-        /// Start Codex in the first saved folder
-        #[arg(long)]
+        /// Start Codex in the terminal with all saved folders
+        #[arg(long, group = "launcher")]
         codex: bool,
+        /// Open Claude Desktop in the first folder and list the rest
+        #[arg(long, group = "launcher")]
+        claude_app: bool,
+        /// Open the Codex desktop app in the first folder and list the rest
+        #[arg(long, group = "launcher")]
+        codex_app: bool,
     },
     /// List saved workspace names
     List,

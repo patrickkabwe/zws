@@ -219,25 +219,74 @@ for arg do printf '%s\n' "$arg"; done"#,
     Ok(())
 }
 
+#[cfg(unix)]
+#[test]
+fn desktop_apps_open_once_in_the_primary_folder_and_list_only_extra_paths() -> Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    let base = root.canonicalize()?;
+    for folder in ["web app", "api & π", "mobile app"] {
+        fs::create_dir(root.join(folder))?;
+    }
+    let apps = [
+        ("claude", "--claude-app", "--desktop", "+ → Add folder"),
+        ("codex", "--codex-app", "app", "Edit project → Add folder"),
+    ];
+    run(root, &["create", "shop", "web app"])?;
+    run(
+        root,
+        &["create", "group", "web app", "api & π", "mobile app"],
+    )?;
+    for (tool, flag, arg, action) in apps {
+        install_stub(
+            root,
+            tool,
+            r#"pwd -P
+printf '%s\n' "$@""#,
+        )?;
+        let expected = format!("{}/web app\n{arg}\n", base.display());
+        let single = zws(root).args(["open", "shop", flag]).output()?;
+        assert!(single.status.success());
+        assert_eq!(String::from_utf8(single.stdout)?, expected);
+        assert!(single.stderr.is_empty());
+
+        let group = zws(root).args(["open", "group", flag]).output()?;
+        assert!(group.status.success());
+        assert_eq!(String::from_utf8(group.stdout)?, expected);
+        let notice = String::from_utf8(group.stderr)?;
+        assert!(notice.contains(action));
+        assert!(notice.ends_with(&format!(
+            "\n  {0}/api & π\n  {0}/mobile app\n",
+            base.display()
+        )));
+    }
+    Ok(())
+}
+
 #[test]
 fn rejects_conflicting_launchers_and_checks_all_folders_before_launch() -> Result<()> {
     let dir = tempdir()?;
     let root = dir.path();
     fs::create_dir(root.join("missing"))?;
     run(root, &["create", "shop", ".", "missing"])?;
-    fails(
-        root,
-        &["open", "shop", "--claude", "--codex"],
-        "cannot be used with",
-    )?;
-    fails(
-        root,
-        &["open", "shop", "--claude"],
-        "Cannot launch Claude Code",
-    )?;
-    fails(root, &["open", "shop", "--codex"], "Cannot launch Codex")?;
+    let launchers = [
+        ("--claude", "Claude Code"),
+        ("--codex", "Codex"),
+        ("--claude-app", "Claude Desktop"),
+        ("--codex-app", "Codex desktop"),
+    ];
+    for (index, (flag, name)) in launchers.iter().enumerate() {
+        for (other, _) in &launchers[..index] {
+            fails(root, &["open", "shop", flag, other], "cannot be used with")?;
+        }
+        fails(
+            root,
+            &["open", "shop", flag],
+            &format!("Cannot launch {name}"),
+        )?;
+    }
     fs::remove_dir(root.join("missing"))?;
-    for flag in ["--claude", "--codex"] {
+    for (flag, _) in launchers {
         fails(root, &["open", "shop", flag], "Cannot access")?;
     }
     Ok(())
@@ -260,6 +309,16 @@ fn reports_agent_exit_failures() -> Result<()> {
         root,
         &["open", "shop", "--codex"],
         "Codex failed with exit status: 8",
+    )?;
+    fails(
+        root,
+        &["open", "shop", "--claude-app"],
+        "Claude Desktop failed with exit status: 7",
+    )?;
+    fails(
+        root,
+        &["open", "shop", "--codex-app"],
+        "Codex desktop failed with exit status: 8",
     )?;
     Ok(())
 }

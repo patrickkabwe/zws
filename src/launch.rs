@@ -1,3 +1,4 @@
+use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -48,6 +49,35 @@ pub(crate) fn codex(folders: &[PathBuf]) -> Result<()> {
         command.arg("--add-dir").arg(folder);
     }
     run(command, "Codex", "Check that `codex` is on PATH")
+}
+
+pub(crate) fn claude_app(folders: &[PathBuf]) -> Result<()> {
+    let (mut command, additional) = agent_command("claude", folders)?;
+    command.arg("--desktop");
+    run(command, "Claude Desktop", "Check that `claude` is on PATH")?;
+    list_additional(additional, "Claude Desktop", "+ → Add folder")
+}
+
+pub(crate) fn codex_app(folders: &[PathBuf]) -> Result<()> {
+    let (mut command, additional) = agent_command("codex", folders)?;
+    command.arg("app");
+    run(command, "Codex desktop", "Check that `codex` is on PATH")?;
+    list_additional(additional, "Codex", "Edit project → Add folder")
+}
+
+fn list_additional(folders: &[PathBuf], app: &str, action: &str) -> Result<()> {
+    if folders.is_empty() {
+        return Ok(());
+    }
+    let mut output = io::stderr().lock();
+    writeln!(
+        output,
+        "zws passed only the first folder. In {app}, use {action} for any missing folders."
+    )?;
+    for folder in folders {
+        writeln!(output, "  {}", folder.display())?;
+    }
+    Ok(())
 }
 
 fn run(mut command: Command, name: &str, hint: &str) -> Result<()> {

@@ -1,6 +1,6 @@
 # zws
 
-Save a group of folders under one name. Open them together in [Zed](https://zed.dev/) or start a [Claude Code](https://code.claude.com/docs/en/cli-reference) or [Codex](https://learn.chatgpt.com/docs/cli/reference) session in your terminal.
+Save a group of folders under one name. Open them together in [Zed](https://zed.dev/) or launch [Claude Code](https://code.claude.com/docs/en/cli-reference) or [Codex](https://learn.chatgpt.com/docs/cli/reference) in your terminal or desktop app.
 
 ```sh
 zws create shop ./api ./web
@@ -41,7 +41,7 @@ These examples use a workspace called `shop`. Replace the paths with existing fo
 | `create` | `zws create shop ./api ./web` | Saves a new workspace with one or more folders. |
 | `list` | `zws list` | Prints all saved names in sorted order. |
 | `show` | `zws show shop` | Prints each folder's absolute path in the order you added it. |
-| `open` | `zws open shop` | Opens Zed by default. Use [`--claude` or `--codex`](#open-in-claude-code-or-codex) for a terminal session. |
+| `open` | `zws open shop` | Opens Zed by default. Choose a [terminal](#terminal) or [desktop app](#desktop-apps) flag for Claude Code or Codex. |
 | `add` | `zws add shop ./docs "./mobile app"` | Appends one or more folders to the saved group. |
 | `remove` | `zws remove shop ./docs` | Removes one folder from the group. |
 | `rename` | `zws rename shop storefront` | Changes the saved name and preserves the folder paths and their order. |
@@ -52,7 +52,23 @@ Use `zws --help` or `zws -h` for a quick reference and `zws --version` or `zws -
 
 ## Open in Claude Code or Codex
 
-Choose one launcher per session. Both use the same saved workspace.
+Choose one flag per launch. Run `zws show shop` to check the folder order.
+
+### Desktop apps
+
+```sh
+zws open shop --claude-app
+zws open shop --codex-app
+```
+
+Both desktop launchers open the **first saved folder** (`api` in this example). They accept one starting folder, so `zws` prints the remaining paths after a successful launch. Attach any missing folders in the app.
+
+- `--claude-app` runs `claude --desktop` in an interactive terminal. Install [Claude Desktop](https://code.claude.com/docs/en/desktop) and sign in to the Claude Code CLI with `claude auth login`. In a running Code session, choose [**+ → Add folder**](https://code.claude.com/docs/en/desktop#add-folders-to-a-session) to add `web`. You can also save both folders in a local Claude environment.
+- `--codex-app` runs `codex app`. In the desktop app, open the project menu and choose [**Edit project → Add folder**](https://learn.chatgpt.com/docs/projects?surface=app) to attach `web`.
+
+The desktop apps manage their own folder lists. Changes to a saved `zws` group do not update those lists. To pass every folder automatically, use a terminal flag.
+
+### Terminal
 
 ```sh
 zws open shop --claude
@@ -66,7 +82,7 @@ The first folder in `zws show shop` is the working directory. For the example ab
 
 For a single folder, `zws` starts the selected CLI directly in that folder. Use `zws open --help` to see the available options.
 
-### If Codex rejects additional folders
+#### If Codex rejects additional folders
 
 Codex needs permission to write to the extra folders. If it reports that additional writable roots are disabled, start `codex` in the first folder and review its project trust prompt. Only trust projects you recognize. Exit Codex and retry `zws open shop --codex` with a profile that allows workspace writes. `zws` leaves your Codex permissions unchanged.
 
@@ -91,7 +107,7 @@ Renaming leaves the folders untouched and works even if a folder is temporarily 
 
 ### If a folder moves
 
-`zws open` checks every folder before launching Zed. If you moved `web` to `frontend`, use `show` to find the old absolute path. Add the new location first so the workspace always has at least one folder.
+`zws open` checks every folder before launching any tool. If you moved `web` to `frontend`, use `show` to find the old absolute path. Add the new location first so the workspace always has at least one folder.
 
 ```sh
 zws show shop

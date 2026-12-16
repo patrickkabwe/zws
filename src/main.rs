@@ -40,6 +40,8 @@ fn main() -> Result<()> {
             name,
             claude,
             codex,
+            claude_app,
+            codex_app,
         } => {
             let folders = workspace(&workspaces, &name)?;
             launch::validate_folders(folders)?;
@@ -48,6 +50,12 @@ fn main() -> Result<()> {
             }
             if codex {
                 return launch::codex(folders);
+            }
+            if claude_app {
+                return launch::claude_app(folders);
+            }
+            if codex_app {
+                return launch::codex_app(folders);
             }
             return launch::zed(folders);
         }
