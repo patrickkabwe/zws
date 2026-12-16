@@ -45,7 +45,8 @@ These examples use a workspace called `shop`. Replace the paths with existing fo
 | `open` | `zws open shop` | Opens all saved folders together in a new Zed window. |
 | `add` | `zws add shop ./docs "./mobile app"` | Appends one or more folders to the saved group. |
 | `remove` | `zws remove shop ./docs` | Removes one folder from the group. |
-| `delete` | `zws delete shop` | Forgets the entire workspace. |
+| `rename` | `zws rename shop storefront` | Changes the saved name and preserves the folder paths and their order. |
+| `delete` | `zws delete storefront` | Forgets the entire workspace. |
 | `help` | `zws help add` | Shows usage for a command. Run `zws help` for the full list. |
 
 Use `zws --help` or `zws -h` for a quick reference and `zws --version` or `zws -V` to check your installed version.
@@ -57,6 +58,17 @@ Use `zws --help` or `zws -h` for a quick reference and `zws --version` or `zws -
 - Each workspace needs a unique name and at least one folder. Paths that resolve to the same folder count as duplicates.
 - `add` and `remove` change the saved group. Run `open` again to use the updated group.
 - `remove` and `delete` leave your files and repositories untouched. Use `delete` to forget a workspace with only one folder.
+
+### Rename a workspace
+
+Run `zws rename <old> <new>` from any directory. The new name must be unused. If the old name is missing or the new name is taken, your saved workspaces stay unchanged.
+
+```sh
+zws rename shop storefront
+zws open storefront
+```
+
+Renaming leaves the folders untouched and works even if a folder is temporarily unavailable. Opening the workspace still requires every folder to exist.
 
 ### If a folder moves
 

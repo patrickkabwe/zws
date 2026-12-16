@@ -10,7 +10,7 @@ use clap::Parser;
 
 use cli::Cli;
 use storage::{config_dir, lock_writer, read_workspaces, save};
-use workspace::{resolve_folders, without_folder, workspace};
+use workspace::{ensure_name_available, resolve_folders, without_folder, workspace};
 
 fn main() -> Result<()> {
     let command = Cli::parse();
@@ -38,10 +38,7 @@ fn main() -> Result<()> {
         }
         Cli::Open { name } => return zed::open(workspace(&workspaces, &name)?),
         Cli::Create { name, folders } => {
-            ensure!(
-                !workspaces.contains_key(&name),
-                "Workspace {name:?} already exists"
-            );
+            ensure_name_available(&workspaces, &name)?;
             workspaces.insert(name.clone(), resolve_folders(&[], &folders)?);
             format!("Created {name}")
         }
@@ -54,6 +51,15 @@ fn main() -> Result<()> {
             let updated = without_folder(workspace(&workspaces, &name)?, &folder, &name)?;
             workspaces.insert(name.clone(), updated);
             format!("Updated {name}")
+        }
+        Cli::Rename { old, new } => {
+            ensure_name_available(&workspaces, &new)?;
+            let folders = workspaces
+                .remove(&old)
+                .with_context(|| format!("Unknown workspace {old:?}"))?;
+            let message = format!("Renamed {old} to {new}");
+            workspaces.insert(new, folders);
+            message
         }
         Cli::Delete { name } => {
             ensure!(

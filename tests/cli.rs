@@ -61,6 +61,47 @@ fn manages_named_groups_and_leaves_files_alone() -> Result<()> {
 }
 
 #[test]
+fn rename_preserves_paths_and_order_even_if_a_folder_moved() -> Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    fs::create_dir(root.join("web"))?;
+    fs::create_dir(root.join("api"))?;
+    run(root, &["create", "old name", "web", "api"])?;
+    let saved = run(root, &["show", "old name"])?;
+    fs::remove_dir(root.join("api"))?;
+
+    run(root, &["rename", "old name", "new π"])?;
+    assert_eq!(run(root, &["list"])?, "new π\n");
+    assert_eq!(run(root, &["show", "new π"])?, saved);
+    fails(root, &["show", "old name"], "Unknown workspace")?;
+    assert!(root.join("web").is_dir());
+    Ok(())
+}
+
+#[test]
+fn rejected_renames_leave_the_workspace_file_unchanged() -> Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    fs::create_dir(root.join("web"))?;
+    run(root, &["create", "app", "."])?;
+    run(root, &["create", "site", "web"])?;
+    let file = root.join("zws/workspaces.json");
+    let saved = fs::read(&file)?;
+    for (old, new, error) in [
+        ("missing", "new", "Unknown workspace"),
+        ("app", "site", "already exists"),
+        ("app", "app", "already exists"),
+        ("app", " ", "nonempty"),
+        ("app", "new ", "surrounding spaces"),
+        ("app", "new\nname", "control characters"),
+    ] {
+        fails(root, &["rename", old, new], error)?;
+        assert_eq!(fs::read(&file)?, saved);
+    }
+    Ok(())
+}
+
+#[test]
 fn invalid_changes_preserve_saved_data() -> Result<()> {
     let dir = tempdir()?;
     let root = dir.path();

@@ -30,6 +30,12 @@ pub(crate) enum Cli {
     },
     /// Remove a folder from a workspace without touching its files
     Remove { name: String, folder: PathBuf },
+    /// Change a workspace name without moving its folders
+    Rename {
+        old: String,
+        #[arg(value_parser = parse_name)]
+        new: String,
+    },
     /// Forget a workspace without touching its folders
     Delete { name: String },
 }

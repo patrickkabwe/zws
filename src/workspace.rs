@@ -5,6 +5,14 @@ use anyhow::{Context, Result, ensure};
 
 pub(crate) type Workspaces = BTreeMap<String, Vec<PathBuf>>;
 
+pub(crate) fn ensure_name_available(workspaces: &Workspaces, name: &str) -> Result<()> {
+    ensure!(
+        !workspaces.contains_key(name),
+        "Workspace {name:?} already exists"
+    );
+    Ok(())
+}
+
 pub(crate) fn workspace<'a>(workspaces: &'a Workspaces, name: &str) -> Result<&'a [PathBuf]> {
     let folders = workspaces.get(name).with_context(|| {
         format!("Unknown workspace {name:?}. Run `zws list` to see saved names")
