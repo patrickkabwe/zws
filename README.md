@@ -1,20 +1,19 @@
 # zws
 
-Save a group of folders under one name and open them together in [Zed](https://zed.dev/). Each folder appears as a separate root in the same project tree.
+Save a group of folders under one name. Open them together in [Zed](https://zed.dev/) or start a [Claude Code](https://code.claude.com/docs/en/cli-reference) or [Codex](https://learn.chatgpt.com/docs/cli/reference) session in your terminal.
 
 ```sh
 zws create shop ./api ./web
 zws open shop
 ```
 
-Run `create` once from the directory containing `api` and `web`. After that, `zws open shop` works from any directory. Each launch opens a new Zed window.
+Run `create` once from the directory containing `api` and `web`. After that, `zws open shop` works from any directory. By default, Zed opens a new window with each folder as a root in the project tree.
 
 ## Installation
 
-You need Git, [Rust 1.89 or later with Cargo](https://rustup.rs/), and the [Zed CLI](https://zed.dev/docs/reference/cli). On macOS, press **Cmd+Shift+P** in Zed and run **cli: install cli binary** if your shell can't find `zed`.
+You need Git and [Rust 1.89 or later with Cargo](https://rustup.rs/). Install the command-line tool you want to launch and make sure it is on your `PATH`. On macOS, press **Cmd+Shift+P** in Zed and run **cli: install cli binary** if your shell can't find the [Zed CLI](https://zed.dev/docs/reference/cli).
 
 ```sh
-zed --version
 cargo install --locked --git https://github.com/patrickkabwe/zws.git
 zws --version
 ```
@@ -42,7 +41,7 @@ These examples use a workspace called `shop`. Replace the paths with existing fo
 | `create` | `zws create shop ./api ./web` | Saves a new workspace with one or more folders. |
 | `list` | `zws list` | Prints all saved names in sorted order. |
 | `show` | `zws show shop` | Prints each folder's absolute path in the order you added it. |
-| `open` | `zws open shop` | Opens all saved folders together in a new Zed window. |
+| `open` | `zws open shop` | Opens Zed by default. Use [`--claude` or `--codex`](#open-in-claude-code-or-codex) for a terminal session. |
 | `add` | `zws add shop ./docs "./mobile app"` | Appends one or more folders to the saved group. |
 | `remove` | `zws remove shop ./docs` | Removes one folder from the group. |
 | `rename` | `zws rename shop storefront` | Changes the saved name and preserves the folder paths and their order. |
@@ -50,6 +49,26 @@ These examples use a workspace called `shop`. Replace the paths with existing fo
 | `help` | `zws help add` | Shows usage for a command. Run `zws help` for the full list. |
 
 Use `zws --help` or `zws -h` for a quick reference and `zws --version` or `zws -V` to check your installed version.
+
+## Open in Claude Code or Codex
+
+Choose one launcher per session. Both use the same saved workspace.
+
+```sh
+zws open shop --claude
+zws open shop --codex
+```
+
+The first folder in `zws show shop` is the working directory. For the example above, the session starts in `api` and receives `web` as an additional working directory. Each tool runs in the current terminal until you exit it.
+
+- `--claude` runs `claude` with all remaining paths after one `--add-dir`.
+- `--codex` runs `codex` with a separate `--add-dir` for each remaining path.
+
+For a single folder, `zws` starts the selected CLI directly in that folder. Use `zws open --help` to see the available options.
+
+### If Codex rejects additional folders
+
+Codex needs permission to write to the extra folders. If it reports that additional writable roots are disabled, start `codex` in the first folder and review its project trust prompt. Only trust projects you recognize. Exit Codex and retry `zws open shop --codex` with a profile that allows workspace writes. `zws` leaves your Codex permissions unchanged.
 
 ## Managing folders
 

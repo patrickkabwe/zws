@@ -3,7 +3,7 @@ name = "zws"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
-description = "Save and open named groups of folders in Zed"
+description = "Save and open named groups of folders in Zed, Claude Code, or Codex"
 license = "MIT"
 repository = "https://github.com/patrickkabwe/zws"
 

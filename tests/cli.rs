@@ -168,13 +168,108 @@ fn concurrent_writers_keep_every_workspace() -> Result<()> {
 }
 
 #[cfg(unix)]
+fn install_stub(root: &Path, name: &str, script: &str) -> Result<()> {
+    let executable = root.join(name);
+    fs::write(&executable, format!("#!/bin/sh\n{script}\n"))?;
+    fs::set_permissions(executable, fs::Permissions::from_mode(0o700))?;
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn opens_agents_in_the_first_folder_with_the_remaining_paths_in_order() -> Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    for folder in ["web app", "api & π", "mobile app"] {
+        fs::create_dir(root.join(folder))?;
+    }
+    for tool in ["claude", "codex"] {
+        install_stub(
+            root,
+            tool,
+            r#"pwd -P
+for arg do printf '%s\n' "$arg"; done"#,
+        )?;
+    }
+    run(root, &["create", "shop", "web app"])?;
+    let base = root.canonicalize()?;
+    let primary = format!("{}/web app\n", base.display());
+    for flag in ["--claude", "--codex"] {
+        assert_eq!(run(root, &["open", "shop", flag])?, primary);
+    }
+    run(root, &["add", "shop", "api & π", "mobile app"])?;
+    let api = base.join("api & π");
+    let mobile = base.join("mobile app");
+    assert_eq!(
+        run(root, &["open", "shop", "--claude"])?,
+        format!(
+            "{primary}--add-dir\n{}\n{}\n",
+            api.display(),
+            mobile.display()
+        )
+    );
+    assert_eq!(
+        run(root, &["open", "shop", "--codex"])?,
+        format!(
+            "{primary}--add-dir\n{}\n--add-dir\n{}\n",
+            api.display(),
+            mobile.display()
+        )
+    );
+    Ok(())
+}
+
+#[test]
+fn rejects_conflicting_launchers_and_checks_all_folders_before_launch() -> Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    fs::create_dir(root.join("missing"))?;
+    run(root, &["create", "shop", ".", "missing"])?;
+    fails(
+        root,
+        &["open", "shop", "--claude", "--codex"],
+        "cannot be used with",
+    )?;
+    fails(
+        root,
+        &["open", "shop", "--claude"],
+        "Cannot launch Claude Code",
+    )?;
+    fails(root, &["open", "shop", "--codex"], "Cannot launch Codex")?;
+    fs::remove_dir(root.join("missing"))?;
+    for flag in ["--claude", "--codex"] {
+        fails(root, &["open", "shop", flag], "Cannot access")?;
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn reports_agent_exit_failures() -> Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    run(root, &["create", "shop", "."])?;
+    install_stub(root, "claude", "exit 7")?;
+    install_stub(root, "codex", "exit 8")?;
+    fails(
+        root,
+        &["open", "shop", "--claude"],
+        "Claude Code failed with exit status: 7",
+    )?;
+    fails(
+        root,
+        &["open", "shop", "--codex"],
+        "Codex failed with exit status: 8",
+    )?;
+    Ok(())
+}
+
+#[cfg(unix)]
 #[test]
 fn opens_one_window_preserving_argument_boundaries_and_reports_failure() -> Result<()> {
     let dir = tempdir()?;
     let root = dir.path();
-    let editor = root.join("zed");
-    fs::write(&editor, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n")?;
-    fs::set_permissions(&editor, fs::Permissions::from_mode(0o700))?;
+    install_stub(root, "zed", r#"printf '%s\n' "$@""#)?;
     fs::create_dir(root.join("web app"))?;
     fs::create_dir(root.join("api & π"))?;
     symlink("web app", root.join("alias"))?;
@@ -195,7 +290,7 @@ fn opens_one_window_preserving_argument_boundaries_and_reports_failure() -> Resu
         run(root, &["show", "app"])?,
         format!("{}/api & π\n", base.display())
     );
-    fs::write(&editor, "#!/bin/sh\nexit 9\n")?;
+    install_stub(root, "zed", "exit 9")?;
     fails(root, &["open", "app"], "Zed failed")?;
     Ok(())
 }

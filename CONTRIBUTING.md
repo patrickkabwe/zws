@@ -32,7 +32,7 @@ To try a change without editing your saved workspaces, run this example in a POS
 | [src/main.rs](src/main.rs) | Command dispatch and terminal output |
 | [src/workspace.rs](src/workspace.rs) | Folder validation, path resolution, and membership |
 | [src/storage.rs](src/storage.rs) | Configuration paths, JSON, write locks, and atomic saves |
-| [src/zed.rs](src/zed.rs) | Folder checks and Zed process launch |
+| [src/launch.rs](src/launch.rs) | Folder checks and launching Zed, Claude Code, and Codex |
 | [tests/cli.rs](tests/cli.rs) | Integration tests that run the compiled CLI |
 
 ## Check your changes
@@ -43,7 +43,7 @@ cargo +stable clippy --locked --all-targets -- -D warnings
 cargo +stable test --locked
 ```
 
-The tests use temporary directories and a stand-in for the Zed executable. You can run them without opening the editor. CI also tests the minimum Rust version declared in [Cargo.toml](Cargo.toml).
+The tests use temporary directories and stand-ins for the three CLIs. You can run them without installing Zed, Claude Code, or Codex. CI also tests the minimum Rust version declared in [Cargo.toml](Cargo.toml).
 
 ## Open a pull request
 

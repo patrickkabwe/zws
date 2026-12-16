@@ -1,7 +1,7 @@
 mod cli;
+mod launch;
 mod storage;
 mod workspace;
-mod zed;
 
 use std::io::{self, Write};
 
@@ -36,7 +36,21 @@ fn main() -> Result<()> {
             }
             return Ok(());
         }
-        Cli::Open { name } => return zed::open(workspace(&workspaces, &name)?),
+        Cli::Open {
+            name,
+            claude,
+            codex,
+        } => {
+            let folders = workspace(&workspaces, &name)?;
+            launch::validate_folders(folders)?;
+            if claude {
+                return launch::claude(folders);
+            }
+            if codex {
+                return launch::codex(folders);
+            }
+            return launch::zed(folders);
+        }
         Cli::Create { name, folders } => {
             ensure_name_available(&workspaces, &name)?;
             workspaces.insert(name.clone(), resolve_folders(&[], &folders)?);

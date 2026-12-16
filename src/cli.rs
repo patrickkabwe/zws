@@ -16,8 +16,16 @@ pub(crate) enum Cli {
         #[arg(required = true)]
         folders: Vec<PathBuf>,
     },
-    /// Open the folders together in a new Zed window
-    Open { name: String },
+    /// Open a workspace in Zed by default, or start a terminal session
+    Open {
+        name: String,
+        /// Start Claude Code in the first saved folder
+        #[arg(long, conflicts_with = "codex")]
+        claude: bool,
+        /// Start Codex in the first saved folder
+        #[arg(long)]
+        codex: bool,
+    },
     /// List saved workspace names
     List,
     /// Print the absolute paths in a workspace
