@@ -1,11 +1,12 @@
 mod cli;
+mod desktop;
 mod launch;
 mod storage;
 mod workspace;
 
 use std::io::{self, Write};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use clap::Parser;
 
 use cli::Cli;
@@ -16,8 +17,14 @@ fn main() -> Result<()> {
     let command = Cli::parse();
     let dir = config_dir()?;
     let path = dir.join("workspaces.json");
-    let _lock = match command {
-        Cli::List | Cli::Show { .. } | Cli::Open { .. } => None,
+    let lock = match command {
+        Cli::List
+        | Cli::Show { .. }
+        | Cli::Open {
+            claude_app: false,
+            codex_app: false,
+            ..
+        } => None,
         _ => Some(lock_writer(&dir).with_context(|| format!("Cannot lock {}", dir.display()))?),
     };
     let mut workspaces = read_workspaces(&path)?;
@@ -51,11 +58,14 @@ fn main() -> Result<()> {
             if codex {
                 return launch::codex(folders);
             }
-            if claude_app {
-                return launch::claude_app(folders);
-            }
-            if codex_app {
-                return launch::codex_app(folders);
+            if claude_app || codex_app {
+                let root = desktop::prepare(&dir, &name, folders)?;
+                drop(lock);
+                return if claude_app {
+                    launch::claude_app(&root)
+                } else {
+                    launch::codex_app(&root)
+                };
             }
             return launch::zed(folders);
         }
@@ -70,7 +80,9 @@ fn main() -> Result<()> {
             format!("Updated {name}")
         }
         Cli::Remove { name, folder } => {
-            let updated = without_folder(workspace(&workspaces, &name)?, &folder, &name)?;
+            let folders = workspace(&workspaces, &name)?;
+            let updated = without_folder(folders, &folder, &name)?;
+            desktop::retire(&dir, &name, folders)?;
             workspaces.insert(name.clone(), updated);
             format!("Updated {name}")
         }
@@ -80,14 +92,15 @@ fn main() -> Result<()> {
                 .remove(&old)
                 .with_context(|| format!("Unknown workspace {old:?}"))?;
             let message = format!("Renamed {old} to {new}");
+            desktop::retire(&dir, &old, &folders)?;
             workspaces.insert(new, folders);
             message
         }
         Cli::Delete { name } => {
-            ensure!(
-                workspaces.remove(&name).is_some(),
-                "Unknown workspace {name:?}"
-            );
+            let folders = workspaces
+                .remove(&name)
+                .with_context(|| format!("Unknown workspace {name:?}"))?;
+            desktop::retire(&dir, &name, &folders)?;
             format!("Deleted workspace {name}")
         }
     };

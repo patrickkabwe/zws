@@ -33,6 +33,7 @@ To try a change without editing your saved workspaces, run this example in a POS
 | [src/workspace.rs](src/workspace.rs) | Folder validation, path resolution, and membership |
 | [src/storage.rs](src/storage.rs) | Configuration paths, JSON, write locks, and atomic saves |
 | [src/launch.rs](src/launch.rs) | Folder checks and launching Zed, Claude Code, and Codex |
+| [src/desktop.rs](src/desktop.rs) | Creating and cleaning up symlinks for desktop apps |
 | [tests/cli.rs](tests/cli.rs) | Integration tests that run the compiled CLI |
 
 ## Check your changes

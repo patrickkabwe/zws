@@ -25,10 +25,10 @@ pub(crate) enum Cli {
         /// Start Codex in the terminal with all saved folders
         #[arg(long, group = "launcher")]
         codex: bool,
-        /// Open Claude Desktop in the first folder and list the rest
+        /// Open all saved folders together in Claude Desktop
         #[arg(long, group = "launcher")]
         claude_app: bool,
-        /// Open the Codex desktop app in the first folder and list the rest
+        /// Open all saved folders together in the Codex desktop app
         #[arg(long, group = "launcher")]
         codex_app: bool,
     },
