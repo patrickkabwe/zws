@@ -19,6 +19,12 @@ cargo install --locked --git https://github.com/patrickkabwe/zws.git
 zws --version
 ```
 
+If Git rewrites HTTPS URLs to SSH and Cargo reports an authentication error, [use your system Git client](https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli) for this install.
+
+```sh
+CARGO_NET_GIT_FETCH_WITH_CLI=true cargo install --locked --git https://github.com/patrickkabwe/zws.git
+```
+
 If your shell can't find `zws`, check that [Cargo's installation directory](https://doc.rust-lang.org/cargo/commands/cargo-install.html) is on your `PATH`. With the default settings, add this line to `~/.zshrc` or `~/.bashrc` and open a new terminal.
 
 ```sh
