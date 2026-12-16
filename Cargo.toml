@@ -1,0 +1,12 @@
+[package]
+name = "zws"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Save and open named groups of folders in Zed"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
